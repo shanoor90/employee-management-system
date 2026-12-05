@@ -38,8 +38,21 @@ public class EmployeeServiceImpl implements EmployeeService{
     }
     @Override
     public List<EmployeeDto> getAllEmployees(){
-        List<Employee> employees =employeeRepository.findAll();
-        return employees.stream().map((employee ) -> EmployeeMapper.mapToEmployeeDto(employee)).collect(Collectors.toList());
+        return toDtoList(employeeRepository.findAll());
+    }
+
+    @Override
+    public List<EmployeeDto> searchEmployees(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return getAllEmployees();
+        }
+        return toDtoList(employeeRepository.searchEmployees(keyword.trim()));
+    }
+
+    private List<EmployeeDto> toDtoList(List<Employee> employees) {
+        return employees.stream()
+                .map(EmployeeMapper::mapToEmployeeDto)
+                .collect(Collectors.toList());
     }
 
     @Override

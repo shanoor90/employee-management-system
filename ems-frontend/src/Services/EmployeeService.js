@@ -2,7 +2,10 @@ import axios from "axios";
 
 const REST_API_BASE_URL = "http://localhost:8080/api/v1/employees";
 
-export const listEmployees = () => axios.get(REST_API_BASE_URL);
+export const listEmployees = (search = "") =>
+    axios.get(REST_API_BASE_URL, {
+        params: search.trim() ? { search: search.trim() } : {},
+    });
 
 export const getEmployeeById = (id) => axios.get(`${REST_API_BASE_URL}/${id}`);
 

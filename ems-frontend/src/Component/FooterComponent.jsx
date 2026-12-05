@@ -3,7 +3,7 @@ const FooterComponent = () =>{
     return(
         <div>
          <footer  className='footer'>
-        <span>All rights reserved by code logic -Tamil(2024)</span>
+        <span>All rights reserved </span>
         </footer>
             
         </div>

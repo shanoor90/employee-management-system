@@ -31,10 +31,13 @@ public class EmployeeController {
         return new ResponseEntity<>(employeeDto, HttpStatus.OK);
     }
 
-    //Build Get All Employees
+    //Build Get All Employees (optionally filtered by search keyword)
     @GetMapping
-    public ResponseEntity<List<EmployeeDto>> getAllEmployees() {
-        List<EmployeeDto> employees = employeeService.getAllEmployees();
+    public ResponseEntity<List<EmployeeDto>> getAllEmployees(
+            @RequestParam(value = "search", required = false) String search) {
+        List<EmployeeDto> employees = (search == null || search.isBlank())
+                ? employeeService.getAllEmployees()
+                : employeeService.searchEmployees(search);
         return new ResponseEntity<>(employees, HttpStatus.OK);
 
     }
