@@ -1,14 +1,15 @@
 package ems_backend.controller;
 
 import ems_backend.dto.EmployeeDto;
+import ems_backend.dto.PagedResponse;
 import ems_backend.service.EmployeeService;
 import lombok.AllArgsConstructor;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 @CrossOrigin(origins = {"http://localhost:3000", "http://127.0.0.1:3000"})
 @AllArgsConstructor
 @RestController
@@ -31,15 +32,12 @@ public class EmployeeController {
         return new ResponseEntity<>(employeeDto, HttpStatus.OK);
     }
 
-    //Build Get All Employees (optionally filtered by search keyword)
+    //Build Get All Employees (paginated and optionally filtered by search keyword)
     @GetMapping
-    public ResponseEntity<List<EmployeeDto>> getAllEmployees(
-            @RequestParam(value = "search", required = false) String search) {
-        List<EmployeeDto> employees = (search == null || search.isBlank())
-                ? employeeService.getAllEmployees()
-                : employeeService.searchEmployees(search);
-        return new ResponseEntity<>(employees, HttpStatus.OK);
-
+    public ResponseEntity<PagedResponse<EmployeeDto>> getAllEmployees(
+            @RequestParam(value = "search", required = false) String search,
+            @PageableDefault(page = 0, size = 5, sort = "id") Pageable pageable) {
+        return new ResponseEntity<>(employeeService.getEmployees(search, pageable), HttpStatus.OK);
     }
 
     //Build update Employee Rest APi

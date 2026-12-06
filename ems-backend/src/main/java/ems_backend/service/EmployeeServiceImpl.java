@@ -1,17 +1,20 @@
 package ems_backend.service;
 
 import ems_backend.dto.EmployeeDto;
+import ems_backend.dto.PagedResponse;
 import ems_backend.entity.Employee;
 import ems_backend.exception.ResourceNotFoundException;
 import ems_backend.mapper.EmployeeMapper;
 import ems_backend.repository.EmployeeRepository;
 import lombok.AllArgsConstructor;
-import org.hibernate.internal.build.AllowNonPortable;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @AllArgsConstructor
@@ -36,23 +39,22 @@ public class EmployeeServiceImpl implements EmployeeService{
 
 
     }
-    @Override
-    public List<EmployeeDto> getAllEmployees(){
-        return toDtoList(employeeRepository.findAll());
-    }
+    private static final List<Integer> ALLOWED_PAGE_SIZES = List.of(5, 10, 20);
+    private static final int DEFAULT_PAGE_SIZE = 5;
 
     @Override
-    public List<EmployeeDto> searchEmployees(String keyword) {
-        if (keyword == null || keyword.isBlank()) {
-            return getAllEmployees();
-        }
-        return toDtoList(employeeRepository.searchEmployees(keyword.trim()));
-    }
+    public PagedResponse<EmployeeDto> getEmployees(String search, Pageable pageable) {
+        int page = Math.max(pageable.getPageNumber(), 0);
+        int requestedSize = pageable.getPageSize();
+        int size = ALLOWED_PAGE_SIZES.contains(requestedSize) ? requestedSize : DEFAULT_PAGE_SIZE;
+        Sort sort = pageable.getSort().isSorted() ? pageable.getSort() : Sort.by("id").ascending();
+        Pageable effectivePageable = PageRequest.of(page, size, sort);
 
-    private List<EmployeeDto> toDtoList(List<Employee> employees) {
-        return employees.stream()
-                .map(EmployeeMapper::mapToEmployeeDto)
-                .collect(Collectors.toList());
+        Page<Employee> employeePage = (search == null || search.isBlank())
+                ? employeeRepository.findAll(effectivePageable)
+                : employeeRepository.searchEmployees(search.trim(), effectivePageable);
+
+        return PagedResponse.from(employeePage.map(EmployeeMapper::mapToEmployeeDto));
     }
 
     @Override
