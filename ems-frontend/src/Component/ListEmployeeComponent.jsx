@@ -150,7 +150,7 @@ const ListEmployeeComponent = () => {
             <table className='table table-striped table-bordered'>
                 <thead>
                     <tr>
-                        <th>Employee Id</th>
+                        <th>#</th>
                         <th>Employee First Name</th>
                         <th>Employee Last Name</th>
                         <th>Employee Email</th>
@@ -165,9 +165,9 @@ const ListEmployeeComponent = () => {
                             </td>
                         </tr>
                     ) : (
-                        employees.map((employee) => (
+                        employees.map((employee, index) => (
                             <tr key={employee.id}>
-                                <td>{employee.id}</td>
+                                <td>{page * size + index + 1}</td>
                                 <td>{employee.firstName}</td>
                                 <td>{employee.lastName}</td>
                                 <td>{employee.email}</td>
