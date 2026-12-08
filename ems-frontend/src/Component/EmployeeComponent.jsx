@@ -1,10 +1,14 @@
 import {useEffect, useState} from 'react'
 import { createEmployee, getEmployeeById, updateEmployee } from '../Services/EmployeeService'
+import { listDepartments } from '../Services/DepartmentService'
+import { getApiErrorMessage } from '../Services/apiError'
 import { useNavigate, useParams } from 'react-router-dom';
 const EmployeeComponent = () => {
   const [firstName,setFirstName] = useState('')
   const [lastName,setLastName] = useState('')
   const [email,setEmail] = useState('')
+  const [departmentId,setDepartmentId] = useState('')
+  const [departments,setDepartments] = useState([])
   const{id}=useParams();
   const [isLoading, setIsLoading] = useState(Boolean(id))
   const [loadError, setLoadError] = useState('')
@@ -17,6 +21,14 @@ const EmployeeComponent = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
+    listDepartments()
+      .then(({data}) => {
+        setDepartments(data ?? []);
+      })
+      .catch(error => {
+        console.error('Failed to load departments:', error);
+      });
+
     if (!id) {
       return;
     }
@@ -26,6 +38,7 @@ const EmployeeComponent = () => {
         setFirstName(data.firstName);
         setLastName(data.lastName);
         setEmail(data.email);
+        setDepartmentId(data.departmentId ? String(data.departmentId) : '');
       })
       .catch(error => {
         console.error('Failed to load employee:', error);
@@ -40,7 +53,12 @@ const EmployeeComponent = () => {
       return;
     }
 
-    const employee = {firstName, lastName, email};
+    const employee = {
+      firstName,
+      lastName,
+      email,
+      departmentId: departmentId ? Number(departmentId) : null
+    };
     setSubmitError('');
     try {
       const response = id
@@ -50,7 +68,9 @@ const EmployeeComponent = () => {
       navigate('/employees');
     } catch (error) {
       console.error(`Failed to ${id ? 'update' : 'create'} employee:`, error);
-      setSubmitError(`Unable to ${id ? 'update' : 'save'} employee. Please check the server and try again.`);
+      setSubmitError(
+        getApiErrorMessage(error, `Unable to ${id ? 'update' : 'save'} employee.`)
+      );
     }
   }
   function validateForm(){
@@ -115,7 +135,27 @@ const EmployeeComponent = () => {
                     </input>
                     {errors.email && <div className='invalid-feedback'>{errors.email}</div>}
                 </div>
-                <button type='submit' className='btn btn-success' disabled={isLoading || Boolean(loadError)}>Submit</button>
+                <div className='form-group mb-3'>
+                  <label className='form-label'>Department :</label>
+                  <select
+                    name='departmentId'
+                    className='form-select'
+                    value={departmentId}
+                    onChange={(e) => setDepartmentId(e.target.value)}
+                    disabled={isLoading || Boolean(loadError)}
+                  >
+                    <option value=''>-- Unassigned --</option>
+                    {departments.map((department) => (
+                      <option key={department.id} value={department.id}>
+                        {department.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className='d-flex gap-2'>
+                  <button type='submit' className='btn btn-success' disabled={isLoading || Boolean(loadError)}>Submit</button>
+                  <button type='button' className='btn btn-secondary' onClick={() => navigate('/employees')}>Cancel</button>
+                </div>
               </form>
             </div>
           </div>

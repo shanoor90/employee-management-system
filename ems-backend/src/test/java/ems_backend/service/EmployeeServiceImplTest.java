@@ -2,7 +2,9 @@ package ems_backend.service;
 
 import ems_backend.dto.EmployeeDto;
 import ems_backend.dto.PagedResponse;
+import ems_backend.entity.Department;
 import ems_backend.entity.Employee;
+import ems_backend.repository.DepartmentRepository;
 import ems_backend.repository.EmployeeRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,10 +18,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
@@ -29,6 +33,9 @@ class EmployeeServiceImplTest {
 
     @Mock
     private EmployeeRepository employeeRepository;
+
+    @Mock
+    private DepartmentRepository departmentRepository;
 
     @InjectMocks
     private EmployeeServiceImpl employeeService;
@@ -74,5 +81,24 @@ class EmployeeServiceImplTest {
         assertFalse(result.isLast());
         verify(employeeRepository).findAll(expectedPageable);
         verifyNoMoreInteractions(employeeRepository);
+    }
+
+    @Test
+    void createEmployee_assignsDepartmentWhenDepartmentIdProvided() {
+        Department engineering = new Department(3L, "Engineering", "Software team");
+        EmployeeDto input = new EmployeeDto(null, "Jane", "Doe", "jane@example.com", 3L, null);
+        Employee saved = new Employee(10L, "Jane", "Doe", "jane@example.com", engineering);
+
+        when(employeeRepository.existsByEmailIgnoreCase("jane@example.com")).thenReturn(false);
+        when(departmentRepository.findById(3L)).thenReturn(Optional.of(engineering));
+        when(employeeRepository.save(any(Employee.class))).thenReturn(saved);
+
+        EmployeeDto result = employeeService.createEmployee(input);
+
+        assertEquals(10L, result.getId());
+        assertEquals(3L, result.getDepartmentId());
+        assertEquals("Engineering", result.getDepartmentName());
+        verify(departmentRepository).findById(3L);
+        verify(employeeRepository).save(any(Employee.class));
     }
 }

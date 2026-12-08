@@ -154,13 +154,14 @@ const ListEmployeeComponent = () => {
                         <th>Employee First Name</th>
                         <th>Employee Last Name</th>
                         <th>Employee Email</th>
+                        <th>Department</th>
                         <th>Actions</th>
                     </tr>
                 </thead>
                 <tbody>
                     {employees.length === 0 ? (
                         <tr>
-                            <td colSpan={5} className='text-center text-muted'>
+                            <td colSpan={6} className='text-center text-muted'>
                                 No employees found.
                             </td>
                         </tr>
@@ -171,6 +172,7 @@ const ListEmployeeComponent = () => {
                                 <td>{employee.firstName}</td>
                                 <td>{employee.lastName}</td>
                                 <td>{employee.email}</td>
+                                <td>{employee.departmentName || 'Unassigned'}</td>
                                 <td>
                                     <button className='btn btn-info' onClick={() => updateEmployee(employee.id)}>
                                         Update
