@@ -32,6 +32,11 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
     long countByDepartmentId(Long departmentId);
 
+    long countByDepartmentIsNull();
+
+    @Query("SELECT e.email FROM Employee e WHERE e.email IS NOT NULL")
+    List<String> findAllEmails();
+
     boolean existsByEmailIgnoreCase(String email);
 
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
