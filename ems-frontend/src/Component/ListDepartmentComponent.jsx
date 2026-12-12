@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { deleteDepartment, listDepartments } from '../Services/DepartmentService'
 import { getApiErrorMessage } from '../Services/apiError'
+import { useAuth } from '../Context/authContextInstance'
 
 const ListDepartmentComponent = () => {
+    const { canManageDepartments, canDeleteDepartments } = useAuth()
     const [departments, setDepartments] = useState([])
     const [errorMessage, setErrorMessage] = useState('')
     const location = useLocation()
@@ -59,9 +61,11 @@ const ListDepartmentComponent = () => {
         <div className='container mt-3 mb-5'>
             <h2 className='text-center mb-3'>List of Departments</h2>
             <div className='d-flex justify-content-between align-items-center mb-2'>
-                <button className='btn btn-primary' onClick={() => navigate('/add-department')}>
-                    Add Department
-                </button>
+                {canManageDepartments && (
+                    <button className='btn btn-primary' onClick={() => navigate('/add-department')}>
+                        Add Department
+                    </button>
+                )}
             </div>
 
             {successMessage && (
@@ -116,18 +120,22 @@ const ListDepartmentComponent = () => {
                                         >
                                             Employees
                                         </button>
-                                        <button
-                                            className='btn btn-info btn-sm'
-                                            onClick={() => navigate(`/update-department/${department.id}`)}
-                                        >
-                                            Update
-                                        </button>
-                                        <button
-                                            className='btn btn-danger btn-sm'
-                                            onClick={() => handleDelete(department)}
-                                        >
-                                            Delete
-                                        </button>
+                                        {canManageDepartments && (
+                                            <button
+                                                className='btn btn-info btn-sm'
+                                                onClick={() => navigate(`/update-department/${department.id}`)}
+                                            >
+                                                Update
+                                            </button>
+                                        )}
+                                        {canDeleteDepartments && (
+                                            <button
+                                                className='btn btn-danger btn-sm'
+                                                onClick={() => handleDelete(department)}
+                                            >
+                                                Delete
+                                            </button>
+                                        )}
                                     </div>
                                 </td>
                             </tr>

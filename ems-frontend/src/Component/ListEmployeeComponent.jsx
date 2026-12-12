@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { deleteEmployee, listEmployees } from '../Services/EmployeeService'
+import { getApiErrorMessage } from '../Services/apiError'
+import { useAuth } from '../Context/authContextInstance'
 
 const PAGE_SIZE_OPTIONS = [5, 10, 20]
 
 const ListEmployeeComponent = () => {
+    const { canManageEmployees } = useAuth()
     const [employees, setEmployees] = useState([])
+    const [errorMessage, setErrorMessage] = useState('')
     const [searchTerm, setSearchTerm] = useState('')
     const [page, setPage] = useState(0)
     const [size, setSize] = useState(5)
@@ -28,10 +32,12 @@ const ListEmployeeComponent = () => {
     function getAllEmployees(targetPage = page, targetSize = size, targetSearch = searchTerm) {
         listEmployees({ page: targetPage, size: targetSize, search: targetSearch })
             .then((response) => {
+                setErrorMessage('')
                 applyPageResponse(response.data)
             })
             .catch((error) => {
                 console.error(error)
+                setErrorMessage(getApiErrorMessage(error, 'Unable to load employees.'))
             })
     }
 
@@ -42,6 +48,7 @@ const ListEmployeeComponent = () => {
             })
             .catch((error) => {
                 console.error(error)
+                setErrorMessage(getApiErrorMessage(error, 'Unable to load employees.'))
             })
     }, [])
 
@@ -89,11 +96,13 @@ const ListEmployeeComponent = () => {
         }
         deleteEmployee(employee.id)
             .then(() => {
+                setErrorMessage('')
                 const nextPage = employees.length === 1 && page > 0 ? page - 1 : page
                 getAllEmployees(nextPage, size, searchTerm)
             })
             .catch((error) => {
                 console.error(error)
+                setErrorMessage(getApiErrorMessage(error, 'Unable to delete employee.'))
             })
     }
 
@@ -103,10 +112,19 @@ const ListEmployeeComponent = () => {
     return (
         <div className='container mt-3'>
             <h2 className='text-center mb-3'>List of Employees</h2>
+            {errorMessage && (
+                <div className='alert alert-danger' role='alert'>
+                    {errorMessage}
+                </div>
+            )}
             <div className='d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap'>
-                <button className='btn btn-primary' onClick={addNewEmployee}>
-                    Add Employee
-                </button>
+                <div>
+                    {canManageEmployees && (
+                        <button className='btn btn-primary' onClick={addNewEmployee}>
+                            Add Employee
+                        </button>
+                    )}
+                </div>
                 <div className='d-flex align-items-center gap-2 flex-wrap'>
                     <div className='d-flex align-items-center gap-2'>
                         <label htmlFor='pageSizeSelect' className='form-label mb-0 text-nowrap'>
@@ -155,13 +173,13 @@ const ListEmployeeComponent = () => {
                         <th>Employee Last Name</th>
                         <th>Employee Email</th>
                         <th>Department</th>
-                        <th>Actions</th>
+                        {canManageEmployees && <th>Actions</th>}
                     </tr>
                 </thead>
                 <tbody>
                     {employees.length === 0 ? (
                         <tr>
-                            <td colSpan={6} className='text-center text-muted'>
+                            <td colSpan={canManageEmployees ? 6 : 5} className='text-center text-muted'>
                                 No employees found.
                             </td>
                         </tr>
@@ -173,18 +191,20 @@ const ListEmployeeComponent = () => {
                                 <td>{employee.lastName}</td>
                                 <td>{employee.email}</td>
                                 <td>{employee.departmentName || 'Unassigned'}</td>
-                                <td>
-                                    <button className='btn btn-info' onClick={() => updateEmployee(employee.id)}>
-                                        Update
-                                    </button>
-                                    <button
-                                        className='btn btn-danger'
-                                        onClick={() => removeEmployee(employee)}
-                                        style={{ marginLeft: '10px' }}
-                                    >
-                                        Delete
-                                    </button>
-                                </td>
+                                {canManageEmployees && (
+                                    <td>
+                                        <button className='btn btn-info' onClick={() => updateEmployee(employee.id)}>
+                                            Update
+                                        </button>
+                                        <button
+                                            className='btn btn-danger'
+                                            onClick={() => removeEmployee(employee)}
+                                            style={{ marginLeft: '10px' }}
+                                        >
+                                            Delete
+                                        </button>
+                                    </td>
+                                )}
                             </tr>
                         ))
                     )}

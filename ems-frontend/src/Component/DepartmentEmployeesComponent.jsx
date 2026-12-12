@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getDepartmentById, getDepartmentEmployees } from '../Services/DepartmentService'
+import { useAuth } from '../Context/authContextInstance'
 
 const DepartmentEmployeesComponent = () => {
+    const { canManageEmployees } = useAuth()
     const { id } = useParams()
     const navigate = useNavigate()
     const [department, setDepartment] = useState(null)
@@ -58,13 +60,13 @@ const DepartmentEmployeesComponent = () => {
                                 <th>First Name</th>
                                 <th>Last Name</th>
                                 <th>Email</th>
-                                <th>Actions</th>
+                                {canManageEmployees && <th>Actions</th>}
                             </tr>
                         </thead>
                         <tbody>
                             {employees.length === 0 ? (
                                 <tr>
-                                    <td colSpan={5} className='text-center text-muted'>
+                                    <td colSpan={canManageEmployees ? 5 : 4} className='text-center text-muted'>
                                         No employees assigned to this department.
                                     </td>
                                 </tr>
@@ -75,14 +77,16 @@ const DepartmentEmployeesComponent = () => {
                                         <td>{employee.firstName}</td>
                                         <td>{employee.lastName}</td>
                                         <td>{employee.email}</td>
-                                        <td>
-                                            <button
-                                                className='btn btn-info btn-sm'
-                                                onClick={() => navigate(`/update-employee/${employee.id}`)}
-                                            >
-                                                Edit / Reassign
-                                            </button>
-                                        </td>
+                                        {canManageEmployees && (
+                                            <td>
+                                                <button
+                                                    className='btn btn-info btn-sm'
+                                                    onClick={() => navigate(`/update-employee/${employee.id}`)}
+                                                >
+                                                    Edit / Reassign
+                                                </button>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))
                             )}

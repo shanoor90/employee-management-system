@@ -7,6 +7,12 @@ export function getApiErrorMessage(error, fallbackMessage) {
     if (data?.message) {
         return data.message;
     }
+    if (status === 401) {
+        return "Session expired or unauthorized. Please log in again.";
+    }
+    if (status === 403) {
+        return "Access denied. You do not have permission to perform this action.";
+    }
     if (status === 404) {
         return "Endpoint not found (404). Please restart ems-backend so the latest API routes are loaded.";
     }
