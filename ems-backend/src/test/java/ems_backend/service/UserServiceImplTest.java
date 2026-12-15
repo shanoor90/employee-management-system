@@ -71,9 +71,26 @@ class UserServiceImplTest {
         when(userRepository.findById(3L)).thenReturn(Optional.of(existing));
         when(userRepository.save(existing)).thenReturn(existing);
 
-        UserDto updated = userService.updateUserRole(3L, Role.HR_MANAGER);
+        UserDto updated = userService.updateUserRole(3L, Role.HR_MANAGER, "admin");
 
         assertEquals(Role.HR_MANAGER, updated.getRole());
+    }
+
+    @Test
+    void updateUserRole_throwsConflictWhenChangingOwnRole() {
+        User existing = new User(1L, "admin", "admin@ems.local", "System Admin", "pw", Role.ADMIN);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(existing));
+
+        assertThrows(ConflictException.class, () -> userService.updateUserRole(1L, Role.EMPLOYEE, "admin"));
+    }
+
+    @Test
+    void updateUserRole_throwsConflictWhenDemotingLastAdmin() {
+        User existing = new User(1L, "admin", "admin@ems.local", "System Admin", "pw", Role.ADMIN);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(existing));
+        when(userRepository.countByRole(Role.ADMIN)).thenReturn(1L);
+
+        assertThrows(ConflictException.class, () -> userService.updateUserRole(1L, Role.HR_MANAGER, "otheradmin"));
     }
 
     @Test

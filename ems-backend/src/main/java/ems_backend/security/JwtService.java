@@ -79,7 +79,7 @@ public class JwtService {
         if (token == null || token.isBlank()) {
             throw new IllegalArgumentException("Empty JWT token");
         }
-        String[] parts = token.split("\\.");
+        String[] parts = token.split("\\.", -1);
         if (parts.length != 3) {
             throw new IllegalArgumentException("Invalid JWT structure");
         }

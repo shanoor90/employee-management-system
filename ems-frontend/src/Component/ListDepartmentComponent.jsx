@@ -7,10 +7,17 @@ import { useAuth } from '../Context/authContextInstance'
 const ListDepartmentComponent = () => {
     const { canManageDepartments, canDeleteDepartments } = useAuth()
     const [departments, setDepartments] = useState([])
+    const [loading, setLoading] = useState(true)
     const [errorMessage, setErrorMessage] = useState('')
     const location = useLocation()
     const [successMessage, setSuccessMessage] = useState(location.state?.successMessage ?? '')
     const navigate = useNavigate()
+
+    useEffect(() => {
+        if (location.state?.successMessage) {
+            navigate(location.pathname, { replace: true, state: null })
+        }
+    }, [location.pathname, location.state, navigate])
 
     function fetchDepartments() {
         listDepartments()
@@ -22,17 +29,33 @@ const ListDepartmentComponent = () => {
                 console.error('Failed to load departments:', error)
                 setErrorMessage(getApiErrorMessage(error, 'Unable to load departments.'))
             })
+            .finally(() => {
+                setLoading(false)
+            })
     }
 
     useEffect(() => {
+        let active = true
         listDepartments()
             .then((response) => {
-                setDepartments(response.data ?? [])
+                if (active) {
+                    setDepartments(response.data ?? [])
+                }
             })
             .catch((error) => {
                 console.error('Failed to load departments:', error)
-                setErrorMessage(getApiErrorMessage(error, 'Unable to load departments.'))
+                if (active) {
+                    setErrorMessage(getApiErrorMessage(error, 'Unable to load departments.'))
+                }
             })
+            .finally(() => {
+                if (active) {
+                    setLoading(false)
+                }
+            })
+        return () => {
+            active = false
+        }
     }, [])
 
     function handleDelete(department) {
@@ -97,7 +120,13 @@ const ListDepartmentComponent = () => {
                     </tr>
                 </thead>
                 <tbody>
-                    {departments.length === 0 ? (
+                    {loading ? (
+                        <tr>
+                            <td colSpan={5} className='text-center text-muted'>
+                                Loading departments...
+                            </td>
+                        </tr>
+                    ) : departments.length === 0 ? (
                         <tr>
                             <td colSpan={5} className='text-center text-muted'>
                                 No departments found.

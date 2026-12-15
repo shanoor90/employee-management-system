@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 @AllArgsConstructor
@@ -36,7 +37,7 @@ public class UserServiceImpl implements UserService {
             throw new IllegalArgumentException("User payload is required.");
         }
         String username = requireNonBlank(request.getUsername(), "Username is required.");
-        String email = requireNonBlank(request.getEmail(), "Email is required.").toLowerCase();
+        String email = requireNonBlank(request.getEmail(), "Email is required.").toLowerCase(Locale.ROOT);
         String fullName = requireNonBlank(request.getFullName(), "Full name is required.");
         String password = requireNonBlank(request.getPassword(), "Password is required.");
         if (password.length() < 6) {
@@ -64,12 +65,22 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public UserDto updateUserRole(Long userId, Role role) {
+    public UserDto updateUserRole(Long userId, Role role, String currentUsername) {
         if (role == null) {
             throw new IllegalArgumentException("Role is required.");
         }
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User does not exist with id: " + userId));
+        if (currentUsername != null
+                && user.getUsername().equalsIgnoreCase(currentUsername)
+                && user.getRole() != role) {
+            throw new ConflictException("You cannot change your own role.");
+        }
+        if (user.getRole() == Role.ADMIN
+                && role != Role.ADMIN
+                && userRepository.countByRole(Role.ADMIN) <= 1) {
+            throw new ConflictException("Cannot demote the last remaining administrator.");
+        }
         user.setRole(role);
         return toDto(userRepository.save(user));
     }

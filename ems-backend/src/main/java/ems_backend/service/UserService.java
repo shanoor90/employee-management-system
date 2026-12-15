@@ -11,7 +11,7 @@ public interface UserService {
 
     UserDto createUser(CreateUserRequest request);
 
-    UserDto updateUserRole(Long userId, Role role);
+    UserDto updateUserRole(Long userId, Role role, String currentUsername);
 
     void deleteUser(Long userId, String currentUsername);
 }

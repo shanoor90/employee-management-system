@@ -1,6 +1,6 @@
 import './App.css'
 import FooterComponent from './Component/FooterComponent'
-import HeaderComponent from './Component/HeaderComponenet'
+import HeaderComponent from './Component/HeaderComponent'
 import ListEmployeeComponent from './Component/ListEmployeeComponent'
 import EmployeeComponent from './Component/EmployeeComponent'
 import ListDepartmentComponent from './Component/ListDepartmentComponent'
@@ -12,7 +12,7 @@ import RegisterComponent from './Component/RegisterComponent'
 import UserManagementComponent from './Component/UserManagementComponent'
 import ProtectedRoute from './Component/ProtectedRoute'
 import { AuthProvider } from './Context/AuthContext'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 const ALL_ROLES = ['ADMIN', 'HR_MANAGER', 'EMPLOYEE']
 const MANAGER_ROLES = ['ADMIN', 'HR_MANAGER']
@@ -109,6 +109,7 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path='*' element={<Navigate to='/dashboard' replace />} />
             </Routes>
           </main>
           <FooterComponent />

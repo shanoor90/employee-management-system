@@ -18,6 +18,7 @@ const UserManagementComponent = () => {
     const [password, setPassword] = useState("");
     const [role, setRole] = useState("EMPLOYEE");
     const [creating, setCreating] = useState(false);
+    const [busyUserId, setBusyUserId] = useState(null);
 
     const loadUsers = useCallback(() => {
         return listUsers()
@@ -43,7 +44,7 @@ const UserManagementComponent = () => {
             setErrorMessage("All user fields are required.");
             return;
         }
-        if (password.length < 6) {
+        if (password.trim().length < 6) {
             setErrorMessage("Password must be at least 6 characters.");
             return;
         }
@@ -79,6 +80,7 @@ const UserManagementComponent = () => {
         if (targetUser.role === newRole) {
             return;
         }
+        setBusyUserId(targetUser.id);
         setErrorMessage("");
         setSuccessMessage("");
         updateUserRole(targetUser.id, newRole)
@@ -88,6 +90,9 @@ const UserManagementComponent = () => {
             })
             .catch((error) => {
                 setErrorMessage(getApiErrorMessage(error, "Unable to update user role."));
+            })
+            .finally(() => {
+                setBusyUserId(null);
             });
     }
 
@@ -95,6 +100,7 @@ const UserManagementComponent = () => {
         if (!window.confirm(`Delete user "${targetUser.username}"?`)) {
             return;
         }
+        setBusyUserId(targetUser.id);
         setErrorMessage("");
         setSuccessMessage("");
         deleteUser(targetUser.id)
@@ -104,6 +110,9 @@ const UserManagementComponent = () => {
             })
             .catch((error) => {
                 setErrorMessage(getApiErrorMessage(error, "Unable to delete user."));
+            })
+            .finally(() => {
+                setBusyUserId(null);
             });
     }
 
@@ -238,6 +247,7 @@ const UserManagementComponent = () => {
                                                 className='form-select form-select-sm'
                                                 aria-label={`Role for ${item.username}`}
                                                 value={item.role}
+                                                disabled={isSelf || busyUserId === item.id}
                                                 onChange={(e) => handleRoleChange(item, e.target.value)}
                                             >
                                                 {ROLE_OPTIONS.map((opt) => (
@@ -249,7 +259,7 @@ const UserManagementComponent = () => {
                                             <button
                                                 type='button'
                                                 className='btn btn-danger btn-sm'
-                                                disabled={isSelf}
+                                                disabled={isSelf || busyUserId === item.id}
                                                 onClick={() => handleDeleteUser(item)}
                                             >
                                                 Delete

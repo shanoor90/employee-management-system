@@ -8,6 +8,7 @@ import ems_backend.repository.DepartmentRepository;
 import ems_backend.repository.EmployeeRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -22,6 +23,8 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
@@ -100,5 +103,40 @@ class EmployeeServiceImplTest {
         assertEquals("Engineering", result.getDepartmentName());
         verify(departmentRepository).findById(3L);
         verify(employeeRepository).save(any(Employee.class));
+    }
+
+    @Test
+    void createEmployee_ignoresClientSuppliedIdAndTrimsFields() {
+        EmployeeDto input = new EmployeeDto(999L, "  Jane ", " Doe ", " jane@example.com ", null, null);
+        Employee saved = new Employee(10L, "Jane", "Doe", "jane@example.com");
+
+        when(employeeRepository.existsByEmailIgnoreCase("jane@example.com")).thenReturn(false);
+        when(employeeRepository.save(any(Employee.class))).thenReturn(saved);
+
+        employeeService.createEmployee(input);
+
+        ArgumentCaptor<Employee> captor = ArgumentCaptor.forClass(Employee.class);
+        verify(employeeRepository).save(captor.capture());
+        assertNull(captor.getValue().getId());
+        assertEquals("Jane", captor.getValue().getFirstName());
+        assertEquals("Doe", captor.getValue().getLastName());
+        assertEquals("jane@example.com", captor.getValue().getEmail());
+    }
+
+    @Test
+    void createEmployee_throwsIllegalArgumentForBlankFields() {
+        EmployeeDto blankFirst = new EmployeeDto(null, "   ", "Doe", "jane@example.com", null, null);
+        EmployeeDto blankLast = new EmployeeDto(null, "Jane", "", "jane@example.com", null, null);
+        EmployeeDto blankEmail = new EmployeeDto(null, "Jane", "Doe", "   ", null, null);
+
+        assertThrows(IllegalArgumentException.class, () -> employeeService.createEmployee(blankFirst));
+        assertThrows(IllegalArgumentException.class, () -> employeeService.createEmployee(blankLast));
+        assertThrows(IllegalArgumentException.class, () -> employeeService.createEmployee(blankEmail));
+    }
+
+    @Test
+    void getEmployees_throwsIllegalArgumentForInvalidSortField() {
+        Pageable invalidSort = PageRequest.of(0, 5, Sort.by("password"));
+        assertThrows(IllegalArgumentException.class, () -> employeeService.getEmployees(null, invalidSort));
     }
 }

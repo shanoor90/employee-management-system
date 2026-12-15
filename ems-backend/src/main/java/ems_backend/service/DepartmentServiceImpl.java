@@ -25,6 +25,9 @@ public class DepartmentServiceImpl implements DepartmentService {
     @Override
     @Transactional
     public DepartmentDto createDepartment(DepartmentDto departmentDto) {
+        if (departmentDto == null) {
+            throw new IllegalArgumentException("Department payload is required.");
+        }
         String normalizedName = normalizeName(departmentDto.getName());
         if (departmentRepository.existsByNameIgnoreCase(normalizedName)) {
             throw new ConflictException("Department already exists with name: " + normalizedName);
@@ -54,6 +57,9 @@ public class DepartmentServiceImpl implements DepartmentService {
     @Override
     @Transactional
     public DepartmentDto updateDepartment(Long departmentId, DepartmentDto updatedDepartment) {
+        if (updatedDepartment == null) {
+            throw new IllegalArgumentException("Department payload is required.");
+        }
         Department department = findDepartmentOrThrow(departmentId);
         String normalizedName = normalizeName(updatedDepartment.getName());
 

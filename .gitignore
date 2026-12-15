@@ -1,0 +1,8 @@
+.idea/
+*.iml
+.github/modernize/
+ems-backend/.postman/
+ems-backend/postman/
+ems-backend/target/
+ems-frontend/node_modules/
+ems-frontend/dist/

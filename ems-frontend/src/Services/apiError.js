@@ -1,4 +1,7 @@
 export function getApiErrorMessage(error, fallbackMessage) {
+    if (error?.code === "ERR_CANCELED") {
+        return "";
+    }
     if (!error?.response) {
         return "Cannot connect to backend server (http://localhost:8080). Make sure ems-backend is running.";
     }
@@ -14,7 +17,7 @@ export function getApiErrorMessage(error, fallbackMessage) {
         return "Access denied. You do not have permission to perform this action.";
     }
     if (status === 404) {
-        return "Endpoint not found (404). Please restart ems-backend so the latest API routes are loaded.";
+        return "The requested resource was not found.";
     }
     if (data?.error) {
         return `${fallbackMessage} (${status} ${data.error})`;

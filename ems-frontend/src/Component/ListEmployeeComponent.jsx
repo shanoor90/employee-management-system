@@ -9,15 +9,17 @@ const PAGE_SIZE_OPTIONS = [5, 10, 20]
 const ListEmployeeComponent = () => {
     const { canManageEmployees } = useAuth()
     const [employees, setEmployees] = useState([])
+    const [loading, setLoading] = useState(true)
     const [errorMessage, setErrorMessage] = useState('')
     const [searchTerm, setSearchTerm] = useState('')
+    const [appliedSearch, setAppliedSearch] = useState('')
     const [page, setPage] = useState(0)
     const [size, setSize] = useState(5)
     const [totalPages, setTotalPages] = useState(0)
     const [totalElements, setTotalElements] = useState(0)
     const [isFirst, setIsFirst] = useState(true)
     const [isLast, setIsLast] = useState(true)
-    const navigator = useNavigate()
+    const navigate = useNavigate()
 
     function applyPageResponse(data) {
         setEmployees(data.content ?? [])
@@ -29,7 +31,7 @@ const ListEmployeeComponent = () => {
         setIsLast(Boolean(data.last))
     }
 
-    function getAllEmployees(targetPage = page, targetSize = size, targetSearch = searchTerm) {
+    function getAllEmployees(targetPage = page, targetSize = size, targetSearch = appliedSearch) {
         listEmployees({ page: targetPage, size: targetSize, search: targetSearch })
             .then((response) => {
                 setErrorMessage('')
@@ -39,55 +41,75 @@ const ListEmployeeComponent = () => {
                 console.error(error)
                 setErrorMessage(getApiErrorMessage(error, 'Unable to load employees.'))
             })
+            .finally(() => {
+                setLoading(false)
+            })
     }
 
     useEffect(() => {
+        let active = true
         listEmployees({ page: 0, size: 5, search: '' })
             .then((response) => {
-                applyPageResponse(response.data)
+                if (active) {
+                    applyPageResponse(response.data)
+                }
             })
             .catch((error) => {
                 console.error(error)
-                setErrorMessage(getApiErrorMessage(error, 'Unable to load employees.'))
+                if (active) {
+                    setErrorMessage(getApiErrorMessage(error, 'Unable to load employees.'))
+                }
             })
+            .finally(() => {
+                if (active) {
+                    setLoading(false)
+                }
+            })
+        return () => {
+            active = false
+        }
     }, [])
 
     function handleSearch(e) {
         e.preventDefault()
-        getAllEmployees(0, size, searchTerm)
+        const trimmed = searchTerm.trim()
+        setAppliedSearch(trimmed)
+        getAllEmployees(0, size, trimmed)
     }
 
     function handleSearchChange(e) {
         const value = e.target.value
         setSearchTerm(value)
-        if (!value.trim()) {
+        if (!value.trim() && appliedSearch !== '') {
+            setAppliedSearch('')
             getAllEmployees(0, size, '')
         }
     }
 
     function clearSearch() {
         setSearchTerm('')
+        setAppliedSearch('')
         getAllEmployees(0, size, '')
     }
 
     function handlePageSizeChange(e) {
         const newSize = Number(e.target.value)
-        getAllEmployees(0, newSize, searchTerm)
+        getAllEmployees(0, newSize, appliedSearch)
     }
 
     function goToPage(targetPage) {
         if (targetPage < 0 || targetPage >= totalPages || targetPage === page) {
             return
         }
-        getAllEmployees(targetPage, size, searchTerm)
+        getAllEmployees(targetPage, size, appliedSearch)
     }
 
     function addNewEmployee() {
-        navigator('/add-employee')
+        navigate('/add-employee')
     }
 
     function updateEmployee(id) {
-        navigator(`/update-employee/${id}`)
+        navigate(`/update-employee/${id}`)
     }
 
     function removeEmployee(employee) {
@@ -98,7 +120,7 @@ const ListEmployeeComponent = () => {
             .then(() => {
                 setErrorMessage('')
                 const nextPage = employees.length === 1 && page > 0 ? page - 1 : page
-                getAllEmployees(nextPage, size, searchTerm)
+                getAllEmployees(nextPage, size, appliedSearch)
             })
             .catch((error) => {
                 console.error(error)
@@ -177,7 +199,13 @@ const ListEmployeeComponent = () => {
                     </tr>
                 </thead>
                 <tbody>
-                    {employees.length === 0 ? (
+                    {loading ? (
+                        <tr>
+                            <td colSpan={canManageEmployees ? 6 : 5} className='text-center text-muted'>
+                                Loading employees...
+                            </td>
+                        </tr>
+                    ) : employees.length === 0 ? (
                         <tr>
                             <td colSpan={canManageEmployees ? 6 : 5} className='text-center text-muted'>
                                 No employees found.

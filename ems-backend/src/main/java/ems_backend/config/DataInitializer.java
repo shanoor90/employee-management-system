@@ -23,7 +23,7 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void seedUser(String username, String email, String fullName, String rawPassword, Role role) {
-        if (userRepository.existsByUsernameIgnoreCase(username)) {
+        if (userRepository.existsByUsernameIgnoreCase(username) || userRepository.existsByEmailIgnoreCase(email)) {
             return;
         }
         User user = new User();

@@ -35,8 +35,13 @@ public class UserController {
     @PutMapping("/{id}/role")
     public ResponseEntity<UserDto> updateUserRole(
             @PathVariable("id") Long userId,
-            @RequestBody UpdateUserRoleRequest request) {
-        return ResponseEntity.ok(userService.updateUserRole(userId, request != null ? request.getRole() : null));
+            @RequestBody UpdateUserRoleRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(userService.updateUserRole(
+                userId,
+                request != null ? request.getRole() : null,
+                authentication != null ? authentication.getName() : null
+        ));
     }
 
     @DeleteMapping("/{id}")

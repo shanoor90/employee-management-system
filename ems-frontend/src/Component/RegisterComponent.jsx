@@ -24,7 +24,7 @@ const RegisterComponent = () => {
             setErrorMessage("All fields are required.");
             return;
         }
-        if (password.length < 6) {
+        if (password.trim().length < 6) {
             setErrorMessage("Password must be at least 6 characters.");
             return;
         }

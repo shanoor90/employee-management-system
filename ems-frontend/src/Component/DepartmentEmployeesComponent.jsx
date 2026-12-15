@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getDepartmentById, getDepartmentEmployees } from '../Services/DepartmentService'
+import { getApiErrorMessage } from '../Services/apiError'
 import { useAuth } from '../Context/authContextInstance'
 
-const DepartmentEmployeesComponent = () => {
+const DepartmentEmployeesView = ({ id }) => {
     const { canManageEmployees } = useAuth()
-    const { id } = useParams()
     const navigate = useNavigate()
     const [department, setDepartment] = useState(null)
     const [employees, setEmployees] = useState([])
@@ -13,16 +13,31 @@ const DepartmentEmployeesComponent = () => {
     const [errorMessage, setErrorMessage] = useState('')
 
     useEffect(() => {
+        let active = true
+
         Promise.all([getDepartmentById(id), getDepartmentEmployees(id)])
             .then(([deptResponse, empResponse]) => {
+                if (!active) {
+                    return
+                }
                 setDepartment(deptResponse.data)
                 setEmployees(empResponse.data ?? [])
             })
             .catch((error) => {
                 console.error('Failed to load department employees:', error)
-                setErrorMessage('Unable to load department employees. Please check the server and try again.')
+                if (active) {
+                    setErrorMessage(getApiErrorMessage(error, 'Unable to load department employees.'))
+                }
             })
-            .finally(() => setIsLoading(false))
+            .finally(() => {
+                if (active) {
+                    setIsLoading(false)
+                }
+            })
+
+        return () => {
+            active = false
+        }
     }, [id])
 
     return (
@@ -96,6 +111,11 @@ const DepartmentEmployeesComponent = () => {
             )}
         </div>
     )
+}
+
+const DepartmentEmployeesComponent = () => {
+    const { id } = useParams()
+    return <DepartmentEmployeesView key={id} id={id} />
 }
 
 export default DepartmentEmployeesComponent

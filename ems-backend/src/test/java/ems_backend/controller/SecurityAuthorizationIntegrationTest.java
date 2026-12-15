@@ -27,6 +27,7 @@ class SecurityAuthorizationIntegrationTest {
         mockMvc.perform(get("/api/v1/employees")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/dashboard/analytics")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/users")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
     }
 
     @Test
